@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Library Management System</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .login-container {
+            min-height: 100vh;
+            display: flex;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .login-wrapper {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+        }
+
+        .login-content {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+            display: flex;
+            max-width: 900px;
+            width: 100%;
+        }
+
+        .login-form-section {
+            flex: 1;
+            padding: 3rem;
+        }
+
+        .login-info-section {
+            flex: 1;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 3rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+
+        .login-form-section h2 {
+            color: #333;
+            margin-bottom: 2rem;
+            font-size: 2rem;
+        }
+
+        .login-info-section h3 {
+            font-size: 1.8rem;
+            margin-bottom: 1rem;
+        }
+
+        .login-info-section p {
+            font-size: 1rem;
+            margin-bottom: 1.5rem;
+            line-height: 1.6;
+        }
+
+        .role-selector {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .role-option {
+            flex: 1;
+            padding: 1rem;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.3s;
+            background: white;
+        }
+
+        .role-option:hover {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+
+        .role-option input[type="radio"] {
+            display: none;
+        }
+
+        .role-option input[type="radio"]:checked + label {
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .role-option.active {
+            border-color: #667eea;
+            background: #f8f9ff;
+        }
+
+        .role-option label {
+            display: block;
+            cursor: pointer;
+            font-size: 1.1rem;
+        }
+
+        .login-form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .login-form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #333;
+            font-weight: 600;
+        }
+
+        .login-form-group input {
+            width: 100%;
+            padding: 0.8rem;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        .login-form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 5px rgba(102, 126, 234, 0.1);
+        }
+
+        .remember-forgot {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 2rem;
+            font-size: 0.9rem;
+        }
+
+        .remember-forgot a {
+            color: #667eea;
+            text-decoration: none;
+        }
+
+        .remember-forgot a:hover {
+            text-decoration: underline;
+        }
+
+        .login-btn {
+            width: 100%;
+            padding: 0.8rem;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+
+        .login-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .demo-credentials {
+            margin-top: 2rem;
+            padding: 1.5rem;
+            background: #f0f4ff;
+            border-radius: 5px;
+            border-left: 4px solid #667eea;
+        }
+
+        .demo-credentials h4 {
+            color: #667eea;
+            margin-bottom: 0.5rem;
+        }
+
+        .demo-credentials p {
+            font-size: 0.9rem;
+            color: #666;
+            margin: 0.3rem 0;
+        }
+
+        .back-link {
+            text-align: center;
+            margin-top: 2rem;
+        }
+
+        .back-link a {
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .back-link a:hover {
+            text-decoration: underline;
+        }
+
+        @media (max-width: 768px) {
+            .login-content {
+                flex-direction: column;
+            }
+
+            .login-info-section {
+                display: none;
+            }
+
+            .login-form-section {
+                padding: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <div class="login-wrapper">
+            <div class="login-content">
+                <div class="login-form-section">
+                    <h2>Login</h2>
+                    
+                    <div class="role-selector">
+                        <div class="role-option active" onclick="selectRole('admin')">
+                            <input type="radio" id="admin" name="role" value="admin" checked>
+                            <label for="admin">👨‍💼 Admin</label>
+                        </div>
+                        <div class="role-option" onclick="selectRole('user')">
+                            <input type="radio" id="user" name="role" value="user">
+                            <label for="user">👤 User</label>
+                        </div>
+                    </div>
+
+                    <form id="loginForm" onsubmit="handleLogin(event)">
+                        <div class="login-form-group">
+                            <label for="email">Email or Username</label>
+                            <input type="text" id="email" name="email" placeholder="Enter your email" required>
+                        </div>
+                        <div class="login-form-group">
+                            <label for="password">Password</label>
+                            <input type="password" id="password" name="password" placeholder="Enter your password" required>
+                        </div>
+                        <div class="remember-forgot">
+                            <label>
+                                <input type="checkbox"> Remember me
+                            </label>
+                            <a href="#">Forgot password?</a>
+                        </div>
+                        <button type="submit" class="login-btn">Login</button>
+                    </form>
+
+                    <div class="demo-credentials">
+                        <h4>Demo Credentials</h4>
+                        <p><strong>Admin:</strong> admin@library.com / admin123</p>
+                        <p><strong>User:</strong> user@library.com / user123</p>
+                    </div>
+
+                    <div class="back-link">
+                        <a href="landing.html">← Back to Home</a>
+                    </div>
+                </div>
+
+                <div class="login-info-section">
+                    <h3>Welcome Back</h3>
+                    <p>Access your Library Management System with ease and efficiency</p>
+                    <div style="font-size: 3rem; margin: 2rem 0;">📚</div>
+                    <p>Manage, organize, and streamline all your library operations in one place</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function selectRole(role) {
+            // Update radio button
+            document.getElementById(role).checked = true;
+            
+            // Update visual feedback
+            document.querySelectorAll('.role-option').forEach(option => {
+                option.classList.remove('active');
+            });
+            
+            if (role === 'admin') {
+                document.querySelectorAll('.role-option')[0].classList.add('active');
+            } else {
+                document.querySelectorAll('.role-option')[1].classList.add('active');
+            }
+        }
+
+        function handleLogin(event) {
+            event.preventDefault();
+            
+            const role = document.querySelector('input[name="role"]:checked').value;
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            
+            // Demo authentication (in production, this would validate against backend)
+            if (role === 'admin' && email === 'admin@library.com' && password === 'admin123') {
+                localStorage.setItem('userId', '1');
+                localStorage.setItem('userRole', 'admin');
+                localStorage.setItem('userName', 'Administrator');
+                window.location.href = 'admin.html';
+            } else if (role === 'user' && email === 'user@library.com' && password === 'user123') {
+                localStorage.setItem('userId', '2');
+                localStorage.setItem('userRole', 'user');
+                localStorage.setItem('userName', 'John Doe');
+                window.location.href = 'user.html';
+            } else {
+                alert('Invalid credentials. Please try again with demo credentials.');
+            }
+        }
+    </script>
+</body>
+</html>

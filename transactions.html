@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transactions - Library Management System</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <div class="logo">
+                <h1>📚 Library Management System</h1>
+            </div>
+            <ul class="nav-links">
+                <li><a href="index.html">Dashboard</a></li>
+                <li><a href="books.html">Books</a></li>
+                <li><a href="members.html">Members</a></li>
+                <li><a href="transactions.html" class="active">Transactions</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main class="container">
+        <div class="page-content">
+            <div class="page-header">
+                <h2>Book Transactions</h2>
+                <button class="btn btn-primary" onclick="openIssueBookModal()">+ Issue Book</button>
+            </div>
+
+            <div class="transaction-tabs">
+                <button class="tab-btn active" onclick="switchTab('active')">Active Issues</button>
+                <button class="tab-btn" onclick="switchTab('all')">All Transactions</button>
+            </div>
+
+            <div id="activeTab" class="tab-content active">
+                <table class="table" id="activeTransactionsTable">
+                    <thead>
+                        <tr>
+                            <th>Transaction ID</th>
+                            <th>Member Name</th>
+                            <th>Book Title</th>
+                            <th>Issue Date</th>
+                            <th>Due Date</th>
+                            <th>Days Remaining</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="activeTransactionsTbody">
+                        <tr><td colspan="7" style="text-align: center; color: #999;">Loading...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div id="allTab" class="tab-content" style="display:none;">
+                <table class="table" id="allTransactionsTable">
+                    <thead>
+                        <tr>
+                            <th>Transaction ID</th>
+                            <th>Member Name</th>
+                            <th>Book Title</th>
+                            <th>Issue Date</th>
+                            <th>Return Date</th>
+                            <th>Fine</th>
+                        </tr>
+                    </thead>
+                    <tbody id="allTransactionsTbody">
+                        <tr><td colspan="6" style="text-align: center; color: #999;">Loading...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Issue Book Modal -->
+    <div id="issueBookModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeIssueBookModal()">&times;</span>
+            <h2>Issue Book</h2>
+            <form id="issueBookForm">
+                <div class="form-group">
+                    <label for="issueMemberId">Select Member:</label>
+                    <select id="issueMemberId" required>
+                        <option value="">-- Select Member --</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="issueBookId">Select Book:</label>
+                    <select id="issueBookId" required>
+                        <option value="">-- Select Book --</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="issueDays">Issue Period (days):</label>
+                    <input type="number" id="issueDays" value="14" min="1" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Issue Book</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Return Book Modal -->
+    <div id="returnBookModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeReturnBookModal()">&times;</span>
+            <h2>Return Book</h2>
+            <div id="returnBookInfo"></div>
+            <form id="returnBookForm">
+                <div class="form-group">
+                    <label for="returnDate">Return Date:</label>
+                    <input type="date" id="returnDate" required>
+                </div>
+                <button type="submit" class="btn btn-primary">Confirm Return</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/script.js"></script>
+    <script>
+        let currentTransactionId = null;
+
+        async function loadActiveTransactions() {
+            try {
+                const response = await fetch('http://localhost:5000/api/transactions/active');
+                const data = await response.json();
+                if (data.success) {
+                    displayActiveTransactions(data.data);
+                }
+            } catch (error) {
+                console.error('Error loading active transactions:', error);
+                document.getElementById('activeTransactionsTbody').innerHTML = '<tr><td colspan="7" style="color: red;">Error loading transactions</td></tr>';
+            }
+        }
+
+        function displayActiveTransactions(transactions) {
+            const tbody = document.getElementById('activeTransactionsTbody');
+            tbody.innerHTML = '';
+            
+            if (transactions.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #999;">No active issues</td></tr>';
+                return;
+            }
+
+            transactions.forEach(tx => {
+                const tr = document.createElement('tr');
+                const dueDate = new Date(tx.due_date);
+                const today = new Date();
+                const daysRemaining = Math.ceil((dueDate - today) / (1000 * 60 * 60 * 24));
+                const rowClass = daysRemaining < 0 ? 'overdue' : '';
+                
+                tr.className = rowClass;
+                tr.innerHTML = `
+                    <td>${tx.transaction_id}</td>
+                    <td>${tx.member_name}</td>
+                    <td>${tx.book_title}</td>
+                    <td>${new Date(tx.issue_date).toLocaleDateString()}</td>
+                    <td>${dueDate.toLocaleDateString()}</td>
+                    <td><span class="${daysRemaining < 0 ? 'overdue-badge' : ''}">${daysRemaining} days</span></td>
+                    <td>
+                        <button class="btn btn-small" onclick="openReturnBookModal(${tx.transaction_id})">Return</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        async function loadMembers() {
+            try {
+                const response = await fetch('http://localhost:5000/api/members');
+                const data = await response.json();
+                if (data.success) {
+                    const select = document.getElementById('issueMemberId');
+                    select.innerHTML = '<option value="">-- Select Member --</option>';
+                    data.data.forEach(member => {
+                        const option = document.createElement('option');
+                        option.value = member.member_id;
+                        option.textContent = member.name;
+                        select.appendChild(option);
+                    });
+                }
+            } catch (error) {
+                console.error('Error loading members:', error);
+            }
+        }
+
+        async function loadBooks() {
+            try {
+                const response = await fetch('http://localhost:5000/api/books');
+                const data = await response.json();
+                if (data.success) {
+                    const select = document.getElementById('issueBookId');
+                    select.innerHTML = '<option value="">-- Select Book --</option>';
+                    data.data.forEach(book => {
+                        if (book.available_copies > 0) {
+                            const option = document.createElement('option');
+                            option.value = book.book_id;
+                            option.textContent = `${book.title} (${book.available_copies} available)`;
+                            select.appendChild(option);
+                        }
+                    });
+                }
+            } catch (error) {
+                console.error('Error loading books:', error);
+            }
+        }
+
+        function openIssueBookModal() {
+            loadMembers();
+            loadBooks();
+            document.getElementById('issueBookModal').style.display = 'block';
+        }
+
+        function closeIssueBookModal() {
+            document.getElementById('issueBookModal').style.display = 'none';
+            document.getElementById('issueBookForm').reset();
+        }
+
+        function openReturnBookModal(transactionId) {
+            currentTransactionId = transactionId;
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('returnDate').value = today;
+            document.getElementById('returnBookModal').style.display = 'block';
+        }
+
+        function closeReturnBookModal() {
+            document.getElementById('returnBookModal').style.display = 'none';
+            currentTransactionId = null;
+        }
+
+        document.getElementById('issueBookForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const issueData = {
+                member_id: parseInt(document.getElementById('issueMemberId').value),
+                book_id: parseInt(document.getElementById('issueBookId').value),
+                days: parseInt(document.getElementById('issueDays').value)
+            };
+
+            try {
+                const response = await fetch('http://localhost:5000/api/transactions/issue', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(issueData)
+                });
+                const data = await response.json();
+                if (data.success) {
+                    alert('Book issued successfully!');
+                    closeIssueBookModal();
+                    loadActiveTransactions();
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            } catch (error) {
+                console.error('Error issuing book:', error);
+                alert('Error issuing book');
+            }
+        });
+
+        document.getElementById('returnBookForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const returnData = {
+                return_date: document.getElementById('returnDate').value
+            };
+
+            try {
+                const response = await fetch(`http://localhost:5000/api/transactions/return/${currentTransactionId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(returnData)
+                });
+                const data = await response.json();
+                if (data.success) {
+                    alert(`Book returned successfully!\nFine: $${data.fine.toFixed(2)}`);
+                    closeReturnBookModal();
+                    loadActiveTransactions();
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            } catch (error) {
+                console.error('Error returning book:', error);
+                alert('Error returning book');
+            }
+        });
+
+        function switchTab(tabName) {
+            const tabs = document.querySelectorAll('.tab-content');
+            const buttons = document.querySelectorAll('.tab-btn');
+            
+            tabs.forEach(tab => tab.style.display = 'none');
+            buttons.forEach(btn => btn.classList.remove('active'));
+            
+            document.getElementById(tabName + 'Tab').style.display = 'block';
+            event.target.classList.add('active');
+        }
+
+        window.onclick = function(event) {
+            const issueModal = document.getElementById('issueBookModal');
+            const returnModal = document.getElementById('returnBookModal');
+            
+            if (event.target === issueModal) {
+                issueModal.style.display = 'none';
+            }
+            if (event.target === returnModal) {
+                returnModal.style.display = 'none';
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', loadActiveTransactions);
+    </script>
+</body>
+</html>

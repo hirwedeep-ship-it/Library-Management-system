@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Library Management System</title>
+    <script>
+        // Redirect to landing page
+        window.location.href = 'landing.html';
+    </script>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <div class="logo">
+                <h1>📚 Library Management System</h1>
+            </div>
+            <ul class="nav-links">
+                <li><a href="index.html" class="active">Dashboard</a></li>
+                <li><a href="books.html">Books</a></li>
+                <li><a href="members.html">Members</a></li>
+                <li><a href="transactions.html">Transactions</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main class="container">
+        <div class="dashboard">
+            <h2>Dashboard</h2>
+            
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon">👥</div>
+                    <div class="stat-content">
+                        <h3>Total Members</h3>
+                        <p id="total-members" class="stat-number">0</p>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon">📖</div>
+                    <div class="stat-content">
+                        <h3>Total Books</h3>
+                        <p id="total-books" class="stat-number">0</p>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon">✋</div>
+                    <div class="stat-content">
+                        <h3>Active Issues</h3>
+                        <p id="active-issues" class="stat-number">0</p>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon">💰</div>
+                    <div class="stat-content">
+                        <h3>Total Fines</h3>
+                        <p id="total-fines" class="stat-number">$0</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dashboard-section">
+                <h3>Quick Actions</h3>
+                <div class="action-buttons">
+                    <button class="btn btn-primary" onclick="openMemberForm()">+ Add Member</button>
+                    <button class="btn btn-primary" onclick="openBookForm()">+ Add Book</button>
+                    <button class="btn btn-secondary" onclick="window.location.href='transactions.html'">Issue Book</button>
+                </div>
+            </div>
+
+            <div class="dashboard-section">
+                <h3>Active Issues</h3>
+                <table class="table" id="active-issues-table">
+                    <thead>
+                        <tr>
+                            <th>Member Name</th>
+                            <th>Book Title</th>
+                            <th>Issue Date</th>
+                            <th>Due Date</th>
+                        </tr>
+                    </thead>
+                    <tbody id="active-issues-tbody">
+                        <tr><td colspan="4" style="text-align: center; color: #999;">Loading...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Member Modal -->
+    <div id="memberModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeMemberForm()">&times;</span>
+            <h2>Add New Member</h2>
+            <form id="memberForm">
+                <div class="form-group">
+                    <label for="memberName">Name:</label>
+                    <input type="text" id="memberName" required>
+                </div>
+                <div class="form-group">
+                    <label for="memberEmail">Email:</label>
+                    <input type="email" id="memberEmail" required>
+                </div>
+                <div class="form-group">
+                    <label for="memberPhone">Phone:</label>
+                    <input type="tel" id="memberPhone">
+                </div>
+                <div class="form-group">
+                    <label for="memberAddress">Address:</label>
+                    <textarea id="memberAddress"></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">Add Member</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Book Modal -->
+    <div id="bookModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeBookForm()">&times;</span>
+            <h2>Add New Book</h2>
+            <form id="bookForm">
+                <div class="form-group">
+                    <label for="bookTitle">Title:</label>
+                    <input type="text" id="bookTitle" required>
+                </div>
+                <div class="form-group">
+                    <label for="bookAuthor">Author:</label>
+                    <input type="text" id="bookAuthor" required>
+                </div>
+                <div class="form-group">
+                    <label for="bookISBN">ISBN:</label>
+                    <input type="text" id="bookISBN">
+                </div>
+                <div class="form-group">
+                    <label for="bookPublisher">Publisher:</label>
+                    <input type="text" id="bookPublisher">
+                </div>
+                <div class="form-group">
+                    <label for="bookCategory">Category:</label>
+                    <input type="text" id="bookCategory">
+                </div>
+                <div class="form-group">
+                    <label for="bookCopies">Total Copies:</label>
+                    <input type="number" id="bookCopies" value="1" required>
+                </div>
+                <div class="form-group">
+                    <label for="bookYear">Publication Year:</label>
+                    <input type="number" id="bookYear">
+                </div>
+                <button type="submit" class="btn btn-primary">Add Book</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/script.js"></script>
+    <script>
+        document.getElementById('memberForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const memberData = {
+                name: document.getElementById('memberName').value,
+                email: document.getElementById('memberEmail').value,
+                phone: document.getElementById('memberPhone').value,
+                address: document.getElementById('memberAddress').value
+            };
+            await fetch('http://localhost:5000/api/members', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(memberData)
+            });
+            closeMemberForm();
+            loadDashboard();
+        });
+
+        document.getElementById('bookForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const bookData = {
+                title: document.getElementById('bookTitle').value,
+                author: document.getElementById('bookAuthor').value,
+                isbn: document.getElementById('bookISBN').value,
+                publisher: document.getElementById('bookPublisher').value,
+                category: document.getElementById('bookCategory').value,
+                total_copies: parseInt(document.getElementById('bookCopies').value),
+                publication_year: document.getElementById('bookYear').value ? parseInt(document.getElementById('bookYear').value) : null
+            };
+            await fetch('http://localhost:5000/api/books', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(bookData)
+            });
+            closeBookForm();
+            loadDashboard();
+        });
+
+        function openMemberForm() {
+            document.getElementById('memberModal').style.display = 'block';
+        }
+
+        function closeMemberForm() {
+            document.getElementById('memberModal').style.display = 'none';
+            document.getElementById('memberForm').reset();
+        }
+
+        function openBookForm() {
+            document.getElementById('bookModal').style.display = 'block';
+        }
+
+        function closeBookForm() {
+            document.getElementById('bookModal').style.display = 'none';
+            document.getElementById('bookForm').reset();
+        }
+
+        async function loadDashboard() {
+            try {
+                const statsResponse = await fetch('http://localhost:5000/api/dashboard/stats');
+                const statsData = await statsResponse.json();
+                if (statsData.success) {
+                    document.getElementById('total-members').textContent = statsData.data.total_members;
+                    document.getElementById('total-books').textContent = statsData.data.total_books;
+                    document.getElementById('active-issues').textContent = statsData.data.active_issues;
+                    document.getElementById('total-fines').textContent = '$' + statsData.data.total_fines.toFixed(2);
+                }
+
+                const transactionsResponse = await fetch('http://localhost:5000/api/transactions/active');
+                const transactionsData = await transactionsResponse.json();
+                if (transactionsData.success) {
+                    const tbody = document.getElementById('active-issues-tbody');
+                    tbody.innerHTML = '';
+                    if (transactionsData.data.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: #999;">No active issues</td></tr>';
+                    } else {
+                        transactionsData.data.forEach(tx => {
+                            const tr = document.createElement('tr');
+                            tr.innerHTML = `
+                                <td>${tx.member_name}</td>
+                                <td>${tx.book_title}</td>
+                                <td>${new Date(tx.issue_date).toLocaleDateString()}</td>
+                                <td>${new Date(tx.due_date).toLocaleDateString()}</td>
+                            `;
+                            tbody.appendChild(tr);
+                        });
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading dashboard:', error);
+            }
+        }
+
+        window.onclick = function(event) {
+            const memberModal = document.getElementById('memberModal');
+            const bookModal = document.getElementById('bookModal');
+            if (event.target === memberModal) {
+                memberModal.style.display = 'none';
+            }
+            if (event.target === bookModal) {
+                bookModal.style.display = 'none';
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', loadDashboard);
+    </script>
+</body>
+</html>

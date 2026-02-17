@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Dashboard - Library Management System</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <div class="logo">
+                <h1>📚 Library Management System</h1>
+            </div>
+            <ul class="nav-links">
+                <li><a href="user.html" class="active">Dashboard</a></li>
+                <li><a href="user-books.html">Browse Books</a></li>
+                <li><a href="user-profile.html">My Profile</a></li>
+                <li><a href="index.html" class="logout-btn">Logout</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main class="container">
+        <div class="user-dashboard">
+            <div class="dashboard-header">
+                <h2>Welcome, <span id="userName">User</span>!</h2>
+                <p>Your Library Dashboard</p>
+            </div>
+            
+            <div class="user-stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon">📕</div>
+                    <div class="stat-content">
+                        <h3>Books Issued</h3>
+                        <p id="issued-books" class="stat-number">0</p>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon">⏰</div>
+                    <div class="stat-content">
+                        <h3>Books Due Soon</h3>
+                        <p id="books-due" class="stat-number">0</p>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon">📚</div>
+                    <div class="stat-content">
+                        <h3>Books Reserved</h3>
+                        <p id="reserved-books" class="stat-number">0</p>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon">⚠️</div>
+                    <div class="stat-content">
+                        <h3>Pending Fines</h3>
+                        <p id="pending-fines" class="stat-number">$0</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="user-actions">
+                <div class="action-card">
+                    <h3>Quick Actions</h3>
+                    <button class="btn btn-primary" onclick="window.location.href='user-books.html'">📖 Browse Books</button>
+                    <button class="btn btn-primary" onclick="openIssueBookModal()">✋ Issue Book</button>
+                    <button class="btn btn-secondary" onclick="openReserveBookModal()">🔖 Reserve Book</button>
+                </div>
+            </div>
+
+            <div class="user-section">
+                <h3>Your Issued Books</h3>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Book Title</th>
+                            <th>Author</th>
+                            <th>Issue Date</th>
+                            <th>Due Date</th>
+                            <th>Days Remaining</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="user-issued-books">
+                        <tr>
+                            <td colspan="7" class="text-center">No books issued yet</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="user-section">
+                <h3>Your Reservations</h3>
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Book Title</th>
+                            <th>Author</th>
+                            <th>Reserved Date</th>
+                            <th>Queue Position</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="user-reservations">
+                        <tr>
+                            <td colspan="6" class="text-center">No reserves yet</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Issue Book Modal -->
+    <div id="issueBookModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Issue Book</h2>
+                <span class="close" onclick="closeIssueBookModal()">&times;</span>
+            </div>
+            <form id="issueBookForm" class="form">
+                <div class="form-group">
+                    <label for="issueBookSearch">Search Book:</label>
+                    <input type="text" id="issueBookSearch" placeholder="Search by title or author" required>
+                    <div id="bookSearchResults" class="search-results"></div>
+                </div>
+                <div class="form-group" id="selectedBookDiv" style="display:none;">
+                    <label>Selected Book:</label>
+                    <p id="selectedBookInfo"></p>
+                </div>
+                <div class="form-group">
+                    <label for="issueDays">Borrow For (days):</label>
+                    <select id="issueDays" required>
+                        <option value="7">7 Days</option>
+                        <option value="14" selected>14 Days</option>
+                        <option value="21">21 Days</option>
+                        <option value="30">30 Days</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary">Issue Book</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Reserve Book Modal -->
+    <div id="reserveBookModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Reserve Book</h2>
+                <span class="close" onclick="closeReserveBookModal()">&times;</span>
+            </div>
+            <form id="reserveBookForm" class="form">
+                <div class="form-group">
+                    <label for="reserveBookSearch">Search Book:</label>
+                    <input type="text" id="reserveBookSearch" placeholder="Search by title or author" required>
+                    <div id="reserveBookSearchResults" class="search-results"></div>
+                </div>
+                <div class="form-group" id="selectedReserveBookDiv" style="display:none;">
+                    <label>Selected Book:</label>
+                    <p id="selectedReserveBookInfo"></p>
+                </div>
+                <button type="submit" class="btn btn-primary">Reserve Book</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/user.js"></script>
+</body>
+</html>

@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Members - Library Management System</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <div class="logo">
+                <h1>📚 Library Management System</h1>
+            </div>
+            <ul class="nav-links">
+                <li><a href="index.html">Dashboard</a></li>
+                <li><a href="books.html">Books</a></li>
+                <li><a href="members.html" class="active">Members</a></li>
+                <li><a href="transactions.html">Transactions</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <main class="container">
+        <div class="page-content">
+            <div class="page-header">
+                <h2>Members</h2>
+                <button class="btn btn-primary" onclick="openAddMemberModal()">+ Add Member</button>
+            </div>
+
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="Search members by name or email..." onkeyup="searchMembers()">
+            </div>
+
+            <table class="table" id="membersTable">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                        <th>Membership Date</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="membersTbody">
+                    <tr><td colspan="7" style="text-align: center; color: #999;">Loading members...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </main>
+
+    <!-- Add/Edit Member Modal -->
+    <div id="memberModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeMemberModal()">&times;</span>
+            <h2 id="memberModalTitle">Add New Member</h2>
+            <form id="memberForm">
+                <div class="form-group">
+                    <label for="memberName">Name:</label>
+                    <input type="text" id="memberName" required>
+                </div>
+                <div class="form-group">
+                    <label for="memberEmail">Email:</label>
+                    <input type="email" id="memberEmail" required>
+                </div>
+                <div class="form-group">
+                    <label for="memberPhone">Phone:</label>
+                    <input type="tel" id="memberPhone">
+                </div>
+                <div class="form-group">
+                    <label for="memberAddress">Address:</label>
+                    <textarea id="memberAddress"></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary">Save Member</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Member Details Modal -->
+    <div id="memberDetailsModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeMemberDetailsModal()">&times;</span>
+            <h2 id="detailsMemberName"></h2>
+            <div class="member-details">
+                <p><strong>Email:</strong> <span id="detailsEmail"></span></p>
+                <p><strong>Phone:</strong> <span id="detailsPhone"></span></p>
+                <p><strong>Address:</strong> <span id="detailsAddress"></span></p>
+                <p><strong>Member Since:</strong> <span id="detailsDate"></span></p>
+            </div>
+            <h3>Borrowing History</h3>
+            <table class="table" id="historyTable">
+                <thead>
+                    <tr>
+                        <th>Book Title</th>
+                        <th>Issue Date</th>
+                        <th>Due Date</th>
+                        <th>Return Date</th>
+                        <th>Fine</th>
+                    </tr>
+                </thead>
+                <tbody id="historyTbody">
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script src="js/script.js"></script>
+    <script>
+        let allMembers = [];
+
+        async function loadMembers() {
+            try {
+                const response = await fetch('http://localhost:5000/api/members');
+                const data = await response.json();
+                if (data.success) {
+                    allMembers = data.data;
+                    displayMembers(allMembers);
+                }
+            } catch (error) {
+                console.error('Error loading members:', error);
+                document.getElementById('membersTbody').innerHTML = '<tr><td colspan="7" style="color: red;">Error loading members</td></tr>';
+            }
+        }
+
+        function displayMembers(members) {
+            const tbody = document.getElementById('membersTbody');
+            tbody.innerHTML = '';
+            
+            if (members.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align: center; color: #999;">No members found</td></tr>';
+                return;
+            }
+
+            members.forEach(member => {
+                const tr = document.createElement('tr');
+                const date = new Date(member.membership_date).toLocaleDateString();
+                tr.innerHTML = `
+                    <td>${member.member_id}</td>
+                    <td>${member.name}</td>
+                    <td>${member.email}</td>
+                    <td>${member.phone || 'N/A'}</td>
+                    <td>${date}</td>
+                    <td><span class="badge badge-${member.status === 'active' ? 'success' : 'danger'}">${member.status}</span></td>
+                    <td>
+                        <button class="btn btn-small" onclick="viewMemberDetails(${member.member_id})">View</button>
+                        <button class="btn btn-small" onclick="editMember(${member.member_id})">Edit</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function searchMembers() {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            const filtered = allMembers.filter(member => 
+                member.name.toLowerCase().includes(query) ||
+                member.email.toLowerCase().includes(query)
+            );
+            displayMembers(filtered);
+        }
+
+        async function viewMemberDetails(memberId) {
+            try {
+                const response = await fetch(`http://localhost:5000/api/members/${memberId}`);
+                const memberData = await response.json();
+                
+                if (memberData.success) {
+                    const member = memberData.data;
+                    document.getElementById('detailsMemberName').textContent = member.name;
+                    document.getElementById('detailsEmail').textContent = member.email;
+                    document.getElementById('detailsPhone').textContent = member.phone || 'N/A';
+                    document.getElementById('detailsAddress').textContent = member.address || 'N/A';
+                    document.getElementById('detailsDate').textContent = new Date(member.membership_date).toLocaleDateString();
+                }
+
+                const historyResponse = await fetch(`http://localhost:5000/api/transactions/member/${memberId}`);
+                const historyData = await historyResponse.json();
+                
+                if (historyData.success) {
+                    const tbody = document.getElementById('historyTbody');
+                    tbody.innerHTML = '';
+                    
+                    if (historyData.data.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="5" style="text-align: center; color: #999;">No borrowing history</td></tr>';
+                    } else {
+                        historyData.data.forEach(tx => {
+                            const tr = document.createElement('tr');
+                            const fineDisplay = tx.fine ? `$${tx.fine.toFixed(2)}` : 'No fine';
+                            tr.innerHTML = `
+                                <td>${tx.book_title}</td>
+                                <td>${new Date(tx.issue_date).toLocaleDateString()}</td>
+                                <td>${new Date(tx.due_date).toLocaleDateString()}</td>
+                                <td>${tx.return_date ? new Date(tx.return_date).toLocaleDateString() : 'Not returned'}</td>
+                                <td>${fineDisplay}</td>
+                            `;
+                            tbody.appendChild(tr);
+                        });
+                    }
+                }
+
+                document.getElementById('memberDetailsModal').style.display = 'block';
+            } catch (error) {
+                console.error('Error loading member details:', error);
+                alert('Error loading member details');
+            }
+        }
+
+        function openAddMemberModal() {
+            document.getElementById('memberModalTitle').textContent = 'Add New Member';
+            document.getElementById('memberForm').reset();
+            document.getElementById('memberModal').style.display = 'block';
+        }
+
+        function closeMemberModal() {
+            document.getElementById('memberModal').style.display = 'none';
+            document.getElementById('memberForm').reset();
+        }
+
+        function closeMemberDetailsModal() {
+            document.getElementById('memberDetailsModal').style.display = 'none';
+        }
+
+        function editMember(memberId) {
+            const member = allMembers.find(m => m.member_id === memberId);
+            if (member) {
+                document.getElementById('memberModalTitle').textContent = 'Edit Member';
+                document.getElementById('memberName').value = member.name;
+                document.getElementById('memberEmail').value = member.email;
+                document.getElementById('memberPhone').value = member.phone || '';
+                document.getElementById('memberAddress').value = member.address || '';
+                document.getElementById('memberModal').style.display = 'block';
+            }
+        }
+
+        document.getElementById('memberForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const memberData = {
+                name: document.getElementById('memberName').value,
+                email: document.getElementById('memberEmail').value,
+                phone: document.getElementById('memberPhone').value,
+                address: document.getElementById('memberAddress').value
+            };
+
+            try {
+                const response = await fetch('http://localhost:5000/api/members', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(memberData)
+                });
+                const data = await response.json();
+                if (data.success) {
+                    alert('Member saved successfully!');
+                    closeMemberModal();
+                    loadMembers();
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            } catch (error) {
+                console.error('Error saving member:', error);
+                alert('Error saving member');
+            }
+        });
+
+        window.onclick = function(event) {
+            const memberModal = document.getElementById('memberModal');
+            const detailsModal = document.getElementById('memberDetailsModal');
+            if (event.target === memberModal) {
+                memberModal.style.display = 'none';
+            }
+            if (event.target === detailsModal) {
+                detailsModal.style.display = 'none';
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', loadMembers);
+    </script>
+</body>
+</html>
